@@ -1,0 +1,70 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: cookiecutter/cookiecutter
+- Local repo: /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_claude-sonnet-4.6_nxr3qih2/repo  (read & edit files here)
+- Docker container: bugbash-e4b0ef40  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Cookiecutter crashes with unexpected error when declining to re-download a template
+
+**Description:**
+
+After upgrading to the latest version of cookiecutter, I'm getting an unexpected crash when I try to use a template I've previously downloaded. My workflow involves periodically re-running cookiecutter against a cached template. When it asks me if I want to delete and re-download, I say "no", and then when it asks if I want to reuse the existing version, I also say "no" (because I want to cancel and think about it).
+
+Previously, cookiecutter would just quietly exit at that point — which was fine, my scripts handled that gracefully by catching the exit. Now instead it blows up with some kind of internal exception about "User declined to download" that I've never seen before. My automation scripts that wrap cookiecutter are now broken because they were expecting a clean exit, not an unhandled error bubbling up.
+
+**Steps to reproduce:**
+
+1. Run cookiecutter with a template you've previously downloaded
+2. When asked "Is it okay to delete and re-download it?" — answer No
+3. When asked "Do you want to re-use the existing version?" — answer No
+4. Observe: instead of exiting cleanly, you get an unhandled exception
+
+**What I expected:**
+
+The tool should exit gracefully like it used to. My CI pipeline catches normal exits and moves on, but now it's treating this as a hard failure and the whole pipeline goes red.
+
+**What actually happens:**
+
+Some new exception type gets thrown that nothing in my code or scripts is prepared to handle. The error message says something about "declined to delete or reuse existing resource" — which, yeah, I did decline, but it used to just exit, not throw an error at me.
+
+**Environment:**
+
+- Python 3.11.4
+- cookiecutter latest from main
+- Ubuntu 22.04
+- pip install from git
+
+I wonder if maybe something changed in how Python handles exit signals? I recently updated my system Python too so maybe that's related. Or maybe a dependency like click or rich changed their behavior? I'm honestly not sure what happened but this definitely worked a couple weeks ago.
+
+This is blocking my team's project scaffolding workflow — we generate about 20 microservice repos a week using cookiecutter and the automation around the "decline and retry later" flow is now completely broken.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-e4b0ef40 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_claude-sonnet-4.6_nxr3qih2/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-e4b0ef40 bash -c "cd /repo && python3 -m pytest tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_claude-sonnet-4.6_nxr3qih2/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_claude-sonnet-4.6_nxr3qih2/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-e4b0ef40 bash -c "cd /repo && python3 -m pytest tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_claude-sonnet-4.6_nxr3qih2/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
