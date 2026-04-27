@@ -1,0 +1,780 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `c34b5247-0cac-4c5f-a0b2-57c8a7b25500`  
+> - **Started:** 4/27/2026, 10:52:23 AM  
+> - **Duration:** 1m 19s  
+> - **Exported:** 4/27/2026, 10:53:42 AM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_040cabec.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_040cabec.txt.**
+
+/tmp/prompt_040cabec.txt
+
+<details>
+<summary>71 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: cookiecutter/cookiecutter
+7. - Local repo: /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo  (read & edit files here)
+8. - Docker container: bugbash-bf89e9ee  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Cookiecutter crashes with unexpected error when declining to re-download a template
+12. 
+13. **Description:**
+14. 
+15. After upgrading to the latest version of cookiecutter, I'm getting an unexpected crash when I try to use a template I've previously downloaded. My workflow involves periodically re-running cookiecutter against a cached template. When it asks me if I want to delete and re-download, I say "no", and then when it asks if I want to reuse the existing version, I also say "no" (because I want to cancel and think about it).
+16. 
+17. Previously, cookiecutter would just quietly exit at that point — which was fine, my scripts handled that gracefully by catching the exit. Now instead it blows up with some kind of internal exception about "User declined to download" that I've never seen before. My automation scripts that wrap cookiecutter are now broken because they were expecting a clean exit, not an unhandled error bubbling up.
+18. 
+19. **Steps to reproduce:**
+20. 
+21. 1. Run cookiecutter with a template you've previously downloaded
+22. 2. When asked "Is it okay to delete and re-download it?" — answer No
+23. 3. When asked "Do you want to re-use the existing version?" — answer No
+24. 4. Observe: instead of exiting cleanly, you get an unhandled exception
+25. 
+26. **What I expected:**
+27. 
+28. The tool should exit gracefully like it used to. My CI pipeline catches normal exits and moves on, but now it's treating this as a hard failure and the whole pipeline goes red.
+29. 
+30. **What actually happens:**
+31. 
+32. Some new exception type gets thrown that nothing in my code or scripts is prepared to handle. The error message says something about "declined to delete or reuse existing resource" — which, yeah, I did decline, but it used to just exit, not throw an error at me.
+33. 
+34. **Environment:**
+35. 
+36. - Python 3.11.4
+37. - cookiecutter latest from main
+38. - Ubuntu 22.04
+39. - pip install from git
+40. 
+41. I wonder if maybe something changed in how Python handles exit signals? I recently updated my system Python too so maybe that's related. Or maybe a dependency like click or rich changed their behavior? I'm honestly not sure what happened but this definitely worked a couple weeks ago.
+42. 
+43. This is blocking my team's project scaffolding workflow — we generate about 20 microservice repos a week using cookiecutter and the automation around the "decline and retry later" flow is now completely broken.
+44. 
+45. ## Setup (if needed)
+46. ```bash
+47. docker exec bugbash-bf89e9ee bash -c "cd /repo && pip install -e ."
+48. ```
+49. 
+50. ## Testing
+51. Files are bind-mounted — edits in /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo are immediately visible
+52. in the container. No sync step is needed.
+53. ```bash
+54. docker exec bugbash-bf89e9ee bash -c "cd /repo && python3 -m pytest tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse -xvs"
+55. ```
+56. 
+57. ## Workflow
+58. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo.
+59.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+60. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+61. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo.
+62. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+63.    docker exec bugbash-bf89e9ee bash -c "cd /repo && python3 -m pytest tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse -xvs"
+64. 5. **Iterate** until all tests pass.
+65. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo && git diff` to output the final patch.
+66. 
+67. IMPORTANT:
+68. - Only modify files necessary to fix the bug.
+69. - Do NOT refactor or change unrelated code.
+70. - Ensure ALL existing tests still pass.
+71.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### 💬 Copilot
+
+I’ve got the failure mode and I’m tracing the reuse/download decision path now, then I’ll patch the narrowest place that restores the old clean-exit behavior.
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `rg`
+
+**declined to delete|reuse existing|re-download|User declined|download**
+
+"declined to delete|reuse existing|re-download|User declined|download" in cookiecutter/**/*.py
+
+<details>
+<summary>12 matches</summary>
+
+```
+./cookiecutter/zipfile.py:26:    This will download the zipfile to the cookiecutter repository,
+./cookiecutter/zipfile.py:48:            download = prompt_and_delete(zip_path, no_input=no_input)
+./cookiecutter/zipfile.py:50:            download = True
+./cookiecutter/zipfile.py:52:        if download:
+./cookiecutter/zipfile.py:53:            # (Re) download the zipfile
+./cookiecutter/exceptions.py:185:    Exception for user declining to download.
+./cookiecutter/exceptions.py:187:    Raised when the user declines to delete and re-download a cached resource
+./cookiecutter/prompt.py:410:    Ask user if it's okay to delete the previously-downloaded file/directory.
+./cookiecutter/prompt.py:415:    :param path: Previously downloaded zipfile.
+./cookiecutter/prompt.py:424:            f"You've downloaded {path} before. Is it okay to delete and re-download it?"
+./cookiecutter/prompt.py:440:    msg = f"User declined to delete or reuse existing resource at {path}"
+./cookiecutter/cli.py:95:    'Defaults to deleting any cached resources and redownloading them. '
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `glob`
+
+**cookiecutter/**/*.py**
+
+"cookiecutter/**/*.py"
+
+<details>
+<summary>18 matches</summary>
+
+```
+./cookiecutter/utils.py
+./cookiecutter/hooks.py
+./cookiecutter/environment.py
+./cookiecutter/extensions.py
+./cookiecutter/find.py
+./cookiecutter/replay.py
+./cookiecutter/__main__.py
+./cookiecutter/__init__.py
+./cookiecutter/cli.py
+./cookiecutter/main.py
+./cookiecutter/prompt.py
+./cookiecutter/generate.py
+./cookiecutter/vcs.py
+./cookiecutter/config.py
+./cookiecutter/zipfile.py
+./cookiecutter/log.py
+./cookiecutter/exceptions.py
+./cookiecutter/repository.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `bash`
+
+**Run targeted baseline tests in container**
+
+$ docker exec bugbash-bf89e9ee bash -c "cd /repo && python3 -m pytest tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse -xvs"
+
+<details>
+<summary>62 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-6.2.1, mock-3.14.1, anyio-4.10.0
+collecting ... collected 2 items
+
+tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer FAILED
+
+=================================== FAILURES ===================================
+______________ test_prompt_should_ask_and_exit_on_user_no_answer _______________
+
+mocker = <pytest_mock.plugin.MockerFixture object at 0x703e59b67100>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_prompt_should_ask_and_exi0')
+
+    def test_prompt_should_ask_and_exit_on_user_no_answer(mocker, tmp_path) -> None:
+        """In `prompt_and_delete()`, if the user decline to delete/reclone the \
+        repo, cookiecutter should exit."""
+        mock_read_user = mocker.patch(
+            'cookiecutter.prompt.read_user_yes_no',
+            return_value=False,
+        )
+        mock_sys_exit = mocker.patch('sys.exit', return_value=True)
+        repo_dir = Path(tmp_path, 'repo')
+        repo_dir.mkdir()
+    
+>       deleted = prompt.prompt_and_delete(str(repo_dir))
+
+tests/test_prompt.py:689: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/tmp/pytest-of-root/pytest-0/test_prompt_should_ask_and_exi0/repo'
+no_input = False
+
+    def prompt_and_delete(path: Path | str, no_input: bool = False) -> bool:
+        """
+        Ask user if it's okay to delete the previously-downloaded file/directory.
+    
+        If yes, delete it. If no, checks to see if the old version should be
+        reused. If yes, it's reused; otherwise, Cookiecutter exits.
+    
+        :param path: Previously downloaded zipfile.
+        :param no_input: Suppress prompt to delete repo and just delete it.
+        :return: True if the content was deleted
+        """
+        # Suppress prompt if called via API
+        if no_input:
+            ok_to_delete = True
+        else:
+            question = (
+                f"You've downloaded {path} before. Is it okay to delete and re-download it?"
+            )
+    
+            ok_to_delete = read_user_yes_no(question, 'yes')
+    
+        if ok_to_delete:
+            if os.path.isdir(path):
+                rmtree(path)
+            else:
+                os.remove(path)
+            return True
+        ok_to_reuse = read_user_yes_no("Do you want to re-use the existing version?", 'yes')
+    
+        if ok_to_reuse:
+            return False
+    
+        msg = f"User declined to delete or reuse existing resource at {path}"
+>       raise UserDeclinedDownload(msg)
+E       cookiecutter.exceptions.UserDeclinedDownload: User declined to delete or reuse existing resource at /tmp/pytest-of-root/pytest-0/test_prompt_should_ask_and_exi0/repo
+
+cookiecutter/prompt.py:441: UserDeclinedDownload
+=========================== short test summary info ============================
+FAILED tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer - cookiecutter.exceptions.UserDeclinedDownload: User declined to delete or reuse existing resource at /tmp/pytest-of-root/pytest-0/test_prompt_should_ask_and_exi0/repo
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.24s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/prompt.py.**
+
+/tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/prompt.py (lines 400-455)
+
+<details>
+<summary>43 lines</summary>
+
+```
+400.         raise ValueError(msg)
+401. 
+402.     repo_dir = Path(repo_dir).resolve()
+403.     template_path = (repo_dir / template).resolve()
+404.     # Return path as string
+405.     return f"{template_path}"
+406. 
+407. 
+408. def prompt_and_delete(path: Path | str, no_input: bool = False) -> bool:
+409.     """
+410.     Ask user if it's okay to delete the previously-downloaded file/directory.
+411. 
+412.     If yes, delete it. If no, checks to see if the old version should be
+413.     reused. If yes, it's reused; otherwise, Cookiecutter exits.
+414. 
+415.     :param path: Previously downloaded zipfile.
+416.     :param no_input: Suppress prompt to delete repo and just delete it.
+417.     :return: True if the content was deleted
+418.     """
+419.     # Suppress prompt if called via API
+420.     if no_input:
+421.         ok_to_delete = True
+422.     else:
+423.         question = (
+424.             f"You've downloaded {path} before. Is it okay to delete and re-download it?"
+425.         )
+426. 
+427.         ok_to_delete = read_user_yes_no(question, 'yes')
+428. 
+429.     if ok_to_delete:
+430.         if os.path.isdir(path):
+431.             rmtree(path)
+432.         else:
+433.             os.remove(path)
+434.         return True
+435.     ok_to_reuse = read_user_yes_no("Do you want to re-use the existing version?", 'yes')
+436. 
+437.     if ok_to_reuse:
+438.         return False
+439. 
+440.     msg = f"User declined to delete or reuse existing resource at {path}"
+441.     raise UserDeclinedDownload(msg)
+442.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/exceptions.py.**
+
+/tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/exceptions.py (lines 170-205)
+
+<details>
+<summary>21 lines</summary>
+
+```
+170.     Raised when a cookiecutter template can't be cloned.
+171.     """
+172. 
+173. 
+174. class InvalidZipRepository(CookiecutterException):
+175.     """
+176.     Exception for bad zip repo.
+177. 
+178.     Raised when the specified cookiecutter repository isn't a valid
+179.     Zip archive.
+180.     """
+181. 
+182. 
+183. class UserDeclinedDownload(CookiecutterException):
+184.     """
+185.     Exception for user declining to download.
+186. 
+187.     Raised when the user declines to delete and re-download a cached resource
+188.     and also declines to reuse the existing version.
+189.     """
+190.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `rg`
+
+**UserDeclinedDownload|prompt_and_delete\(**
+
+"UserDeclinedDownload|prompt_and_delete\(" in cookiecutter/**/*.py
+
+<details>
+<summary>6 matches</summary>
+
+```
+./cookiecutter/prompt.py:18:    UserDeclinedDownload,
+./cookiecutter/prompt.py:408:def prompt_and_delete(path: Path | str, no_input: bool = False) -> bool:
+./cookiecutter/prompt.py:441:    raise UserDeclinedDownload(msg)
+./cookiecutter/vcs.py:101:        clone = prompt_and_delete(repo_dir, no_input=no_input)
+./cookiecutter/zipfile.py:48:            download = prompt_and_delete(zip_path, no_input=no_input)
+./cookiecutter/exceptions.py:183:class UserDeclinedDownload(CookiecutterException):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### 💬 Copilot
+
+I found the regression: the decline path in `prompt_and_delete()` now raises a new internal exception instead of taking the historical exit path. I’m checking the surrounding imports/callers, then I’ll make the smallest behavior-restoring change.
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/prompt.py.**
+
+/tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/prompt.py (lines 1-40)
+
+<details>
+<summary>40 lines</summary>
+
+```
+1. """Functions for prompting the user for project info."""
+2. 
+3. from __future__ import annotations
+4. 
+5. import json
+6. import os
+7. import re
+8. from collections import OrderedDict
+9. from collections.abc import Iterator
+10. from itertools import starmap
+11. from pathlib import Path
+12. from typing import TYPE_CHECKING, Any, TypeAlias
+13. 
+14. from jinja2.exceptions import UndefinedError
+15. from rich.prompt import Confirm, InvalidResponse, Prompt, PromptBase
+16. 
+17. from cookiecutter.exceptions import (
+18.     UserDeclinedDownload,
+19.     UndefinedVariableInTemplate,
+20. )
+21. from cookiecutter.utils import create_env_with_context, rmtree
+22. 
+23. if TYPE_CHECKING:
+24.     from jinja2 import Environment
+25. 
+26. 
+27. def read_user_variable(var_name: str, default_value, prompts=None, prefix: str = ""):
+28.     """Prompt user for variable and return the entered value or given default.
+29. 
+30.     :param str var_name: Variable of the context to query the user
+31.     :param default_value: Value that will be returned if no input happens
+32.     """
+33.     question = (
+34.         prompts[var_name]
+35.         if prompts and var_name in prompts and prompts[var_name]
+36.         else var_name
+37.     )
+38. 
+39.     while True:
+40.         variable = Prompt.ask(f"{prefix}{question}", default=default_value)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/vcs.py.**
+
+/tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/vcs.py (lines 80-125)
+
+<details>
+<summary>46 lines</summary>
+
+```
+80.     clone_to_dir = Path(clone_to_dir).expanduser()
+81.     make_sure_path_exists(clone_to_dir)
+82. 
+83.     # identify the repo_type
+84.     repo_type, repo_url = identify_repo(repo_url)
+85. 
+86.     # check that the appropriate VCS for the repo_type is installed
+87.     if not is_vcs_installed(repo_type):
+88.         msg = f"'{repo_type}' is not installed."
+89.         raise VCSNotInstalled(msg)
+90. 
+91.     repo_url = repo_url.rstrip('/')
+92.     repo_name = os.path.split(repo_url)[1]
+93.     if repo_type == 'git':
+94.         repo_name = repo_name.split(':')[-1].rsplit('.git')[0]
+95.         repo_dir = os.path.normpath(os.path.join(clone_to_dir, repo_name))
+96.     if repo_type == 'hg':
+97.         repo_dir = os.path.normpath(os.path.join(clone_to_dir, repo_name))
+98.     logger.debug(f'repo_dir is {repo_dir}')
+99. 
+100.     if os.path.isdir(repo_dir):
+101.         clone = prompt_and_delete(repo_dir, no_input=no_input)
+102.     else:
+103.         clone = True
+104. 
+105.     if clone:
+106.         try:
+107.             subprocess.check_output(
+108.                 [repo_type, 'clone', repo_url],
+109.                 cwd=clone_to_dir,
+110.                 stderr=subprocess.STDOUT,
+111.             )
+112.             if checkout is not None:
+113.                 checkout_params = [checkout]
+114.                 # Avoid Mercurial "--config" and "--debugger" injection vulnerability
+115.                 if repo_type == "hg":
+116.                     checkout_params.insert(0, "--")
+117.                 subprocess.check_output(
+118.                     [repo_type, 'checkout', *checkout_params],
+119.                     cwd=repo_dir,
+120.                     stderr=subprocess.STDOUT,
+121.                 )
+122.         except subprocess.CalledProcessError as clone_error:
+123.             output = clone_error.output.decode('utf-8')
+124.             if 'not found' in output.lower():
+125.                 msg = (
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/zipfile.py.**
+
+/tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/zipfile.py (lines 35-75)
+
+<details>
+<summary>41 lines</summary>
+
+```
+35.     :param password: The password to use when unpacking the repository.
+36.     """
+37.     # Ensure that clone_to_dir exists
+38.     clone_to_dir = Path(clone_to_dir).expanduser()
+39.     make_sure_path_exists(clone_to_dir)
+40. 
+41.     if is_url:
+42.         # Build the name of the cached zipfile,
+43.         # and prompt to delete if it already exists.
+44.         identifier = zip_uri.rsplit('/', 1)[1]
+45.         zip_path = os.path.join(clone_to_dir, identifier)
+46. 
+47.         if os.path.exists(zip_path):
+48.             download = prompt_and_delete(zip_path, no_input=no_input)
+49.         else:
+50.             download = True
+51. 
+52.         if download:
+53.             # (Re) download the zipfile
+54.             r = requests.get(zip_uri, stream=True, timeout=100)
+55.             with open(zip_path, 'wb') as f:
+56.                 for chunk in r.iter_content(chunk_size=1024):
+57.                     if chunk:  # filter out keep-alive new chunks
+58.                         f.write(chunk)
+59.     else:
+60.         # Just use the local zipfile as-is.
+61.         zip_path = os.path.abspath(zip_uri)
+62. 
+63.     # Now unpack the repository. The zipfile will be unpacked
+64.     # into a temporary directory
+65.     try:
+66.         # Use context manager so the file descriptor is always released, even if
+67.         # an exception occurs while processing the archive. This prevents file
+68.         # handle leaks on operating systems that keep the underlying ZIP file
+69.         # locked until it is explicitly closed.
+70.         with ZipFile(zip_path) as zip_file:
+71.             if len(zip_file.namelist()) == 0:
+72.                 msg = f'Zip repository {zip_uri} is empty'
+73.                 raise InvalidZipRepository(msg)
+74. 
+75.             # The first record in the zipfile should be the directory entry for
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/prompt.py\n@@\n import json\n import os\n import re\n+import sys\n from collections import OrderedDict\n from collections.abc import Iterator\n from itertools import starmap\n from pathlib import Path\n from typing import TYPE_CHECKING, Any, TypeAlias\n \n from jinja2.exceptions import UndefinedError\n from rich.prompt import Confirm, InvalidResponse, Prompt, PromptBase\n \n-from cookiecutter.exceptions import (\n-    UserDeclinedDownload,\n-    UndefinedVariableInTemplate,\n-)\n+from cookiecutter.exceptions import UndefinedVariableInTemplate\n@@\n     ok_to_reuse = read_user_yes_no(\"Do you want to re-use the existing version?\", 'yes')\n \n     if ok_to_reuse:\n         return False\n \n-    msg = f\"User declined to delete or reuse existing resource at {path}\"\n-    raise UserDeclinedDownload(msg)\n+    sys.exit()\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo/cookiecutter/prompt.py
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### 💬 Copilot
+
+The fix is in place: the double-decline path exits again instead of surfacing the new internal exception. I’m running the requested containerized tests and then capturing the final diff.
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### ✅ `bash`
+
+**Run targeted tests after fix**
+
+$ docker exec bugbash-bf89e9ee bash -c "cd /repo && python3 -m pytest tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse -xvs"
+
+<details>
+<summary>34 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-6.2.1, mock-3.14.1, anyio-4.10.0
+collecting ... collected 2 items
+
+tests/test_prompt.py::test_prompt_should_ask_and_exit_on_user_no_answer PASSED
+tests/test_prompt.py::test_prompt_should_ask_and_keep_repo_on_no_reuse PASSED
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.10.20-final-0 _______________
+
+Name                          Stmts   Miss  Cover   Missing
+-----------------------------------------------------------
+cookiecutter/__init__.py          2      0   100%
+cookiecutter/cli.py              77     77     0%   3-258
+cookiecutter/config.py           61     45    26%   38-39, 48-58, 63-86, 112-140
+cookiecutter/environment.py      23     14    39%   28-43, 51-56, 71
+cookiecutter/exceptions.py       27      4    85%   137-139, 143
+cookiecutter/extensions.py       70     70     0%   3-175
+cookiecutter/find.py             16     16     0%   3-38
+cookiecutter/generate.py        205    205     0%   3-469
+cookiecutter/hooks.py            95     95     0%   3-205
+cookiecutter/log.py              22     22     0%   3-56
+cookiecutter/main.py             78     78     0%   8-225
+cookiecutter/prompt.py          191    145    24%   31-42, 53-58, 75-80, 88, 100-135, 146-158, 171, 181-189, 220-236, 241-247, 257-259, 275-281, 292-363, 376-403, 419, 428-432, 436
+cookiecutter/replay.py           25     25     0%   7-51
+cookiecutter/repository.py       42     42     0%   3-139
+cookiecutter/utils.py            53     31    42%   31-32, 40, 48-53, 62-68, 76-77, 83-89, 94-99, 104-106
+cookiecutter/vcs.py              63     63     0%   3-139
+cookiecutter/zipfile.py          64     64     0%   3-125
+-----------------------------------------------------------
+TOTAL                          1114    996    11%
+============================== 2 passed in 0.24s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_gen-case__cookiecutter__user-declined-download-excepti__api-contract__a6685572_gpt-5.4_jrq81c8f/repo && git --no-pager diff
+
+<details>
+<summary>29 lines</summary>
+
+```diff
+diff --git a/cookiecutter/prompt.py b/cookiecutter/prompt.py
+index 67c8009..8463277 100644
+--- a/cookiecutter/prompt.py
++++ b/cookiecutter/prompt.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ import json
+ import os
+ import re
++import sys
+ from collections import OrderedDict
+ from collections.abc import Iterator
+ from itertools import starmap
+@@ -14,10 +15,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
+ from jinja2.exceptions import UndefinedError
+ from rich.prompt import Confirm, InvalidResponse, Prompt, PromptBase
+ 
+-from cookiecutter.exceptions import (
+-    UserDeclinedDownload,
+-    UndefinedVariableInTemplate,
+-)
++from cookiecutter.exceptions import UndefinedVariableInTemplate
+ from cookiecutter.utils import create_env_with_context, rmtree
+ 
+ if TYPE_CHECKING:
+@@ -437,5 +435,4 @@ def prompt_and_delete(path: Path | str, no_input: bool = False) -> bool:
+     if ok_to_reuse:
+         return False
+ 
+-    msg = f"User declined to delete or reuse existing resource at {path}"
+-    raise UserDeclinedDownload(msg)
++    sys.exit()
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 18s</sub>
+
+### 💬 Copilot
+
+Fixed the regression by restoring the historical **clean exit** path in `cookiecutter/prompt.py`: when the user declines both re-download and reuse, `prompt_and_delete()` now calls `sys.exit()` instead of raising `UserDeclinedDownload`.
+
+The only code change was:
+```diff
+diff --git a/cookiecutter/prompt.py b/cookiecutter/prompt.py
+index 67c8009..8463277 100644
+--- a/cookiecutter/prompt.py
++++ b/cookiecutter/prompt.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ import json
+ import os
+ import re
++import sys
+ from collections import OrderedDict
+ from collections.abc import Iterator
+ from itertools import starmap
+@@ -14,10 +15,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
+ from jinja2.exceptions import UndefinedError
+ from rich.prompt import Confirm, InvalidResponse, Prompt, PromptBase
+ 
+-from cookiecutter.exceptions import (
+-    UserDeclinedDownload,
+-    UndefinedVariableInTemplate,
+-)
++from cookiecutter.exceptions import UndefinedVariableInTemplate
+ from cookiecutter.utils import create_env_with_context, rmtree
+ 
+ if TYPE_CHECKING:
+@@ -437,5 +435,4 @@ def prompt_and_delete(path: Path | str, no_input: bool = False) -\> bool:
+     if ok_to_reuse:
+         return False
+ 
+-    msg = f"User declined to delete or reuse existing resource at {path}"
+-    raise UserDeclinedDownload(msg)
++    sys.exit()
+```
+
+The requested containerized tests now pass.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
