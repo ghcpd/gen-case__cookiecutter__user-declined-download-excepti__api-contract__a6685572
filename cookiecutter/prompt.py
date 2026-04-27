@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from collections import OrderedDict
 from collections.abc import Iterator
 from itertools import starmap
@@ -15,7 +16,6 @@ from jinja2.exceptions import UndefinedError
 from rich.prompt import Confirm, InvalidResponse, Prompt, PromptBase
 
 from cookiecutter.exceptions import (
-    UserDeclinedDownload,
     UndefinedVariableInTemplate,
 )
 from cookiecutter.utils import create_env_with_context, rmtree
@@ -437,5 +437,4 @@ def prompt_and_delete(path: Path | str, no_input: bool = False) -> bool:
     if ok_to_reuse:
         return False
 
-    msg = f"User declined to delete or reuse existing resource at {path}"
-    raise UserDeclinedDownload(msg)
+    sys.exit()
